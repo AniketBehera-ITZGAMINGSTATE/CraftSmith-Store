@@ -50,7 +50,7 @@ HTML_CONTENT = """
             flex-direction: column; 
             justify-content: space-between; 
             box-shadow: 0 2px 8px rgba(0,0,0,0.06); 
-            min-height: 520px;
+            min-height: 540px;
         }
         .card:hover { transform: translateY(-3px); box-shadow: 0 6px 16px rgba(0,0,0,0.12); transition: all 0.2s ease-in-out; }
         
@@ -82,11 +82,35 @@ HTML_CONTENT = """
         .theme-select-box label { font-size: 11px; font-weight: bold; color: #555; text-transform: uppercase; }
         .theme-select-box select, .theme-select-box input { width: 100%; padding: 7px; border: 1px solid #ccc; border-radius: 4px; font-size: 12px; outline: none; }
         
+        /* SEPARATE GALLERY UPLOAD BOX */
+        .gallery-upload-box {
+            border: 1px dashed #2874f0;
+            background: #f0f7ff;
+            border-radius: 6px;
+            padding: 8px;
+            margin-top: 6px;
+            text-align: center;
+        }
+
+        .btn-gallery-import {
+            background: #2874f0;
+            color: white;
+            border: none;
+            padding: 8px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            width: 100%;
+        }
+        .btn-gallery-import:hover { background: #1a5bc4; }
+
+        /* SEPARATE DRAWING CANVAS BOX */
         .canvas-container {
-            border: 2px dashed #2874f0;
+            border: 2px dashed #ff9f00;
             background: #ffffff;
             border-radius: 6px;
-            margin-top: 6px;
+            margin-top: 8px;
             padding: 6px;
             text-align: center;
         }
@@ -130,7 +154,7 @@ HTML_CONTENT = """
         }
         .btn-clear { background: #dc3545; }
         .btn-lock { background: #10b981; }
-        .btn-tool:disabled { background: #9ca3af !important; cursor: not-allowed; }
+        .btn-tool:disabled, .btn-gallery-import:disabled { background: #9ca3af !important; cursor: not-allowed; }
         
         .btn-group { display: flex; gap: 12px; margin-top: 14px; }
         .btn-add { background: #ff9f00; color: white; border: none; padding: 10px; border-radius: 4px; cursor: pointer; font-weight: bold; flex: 1; font-size: 13px; }
@@ -138,6 +162,7 @@ HTML_CONTENT = """
         .btn-add:hover { background: #e68f00; }
         .btn-buy:hover { background: #e0530f; }
 
+        /* MODALS */
         .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); display: none; justify-content: center; align-items: center; z-index: 2000; }
         .modal-box { background: white; padding: 24px; border-radius: 8px; width: 90%; max-width: 480px; box-shadow: 0 5px 20px rgba(0,0,0,0.2); position: relative; }
         .modal-box h3 { margin-bottom: 15px; color: #111; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 8px; }
@@ -266,7 +291,7 @@ HTML_CONTENT = """
             "2. Football",
             "3. Limited Edition- 2026-27",
             "4. Space",
-            "5. Custom (Import Picture or Draw)",
+            "5. Custom Drawing Canvas",
             "6. Barbie",
             "7. Hello Kitty",
             "8. Cute Smiley",
@@ -304,9 +329,9 @@ HTML_CONTENT = """
         function renderProducts(list) {
             const grid = document.getElementById('product-grid');
             grid.innerHTML = list.map(p => {
-                let themeControls = '';
+                let customControls = '';
                 if (p.isWallet) {
-                    themeControls = `
+                    customControls = `
                         <div class="theme-select-box">
                             <label>Theme Option:</label>
                             <select id="theme-${p.id}" onchange="handleThemeChange(${p.id})">
@@ -341,16 +366,34 @@ HTML_CONTENT = """
                                 </select>
                             </div>
 
+                            <!-- 1. SEPARATE GALLERY PICTURE UPLOAD -->
+                            <div class="gallery-upload-box">
+                                <label style="font-size:11px; font-weight:bold; color:#2874f0; display:block; margin-bottom:4px;">📷 Import Picture from Gallery:</label>
+                                <input type="file" id="file-${p.id}" accept="image/*" onchange="importGalleryPicture(${p.id}, event)" style="display:none;">
+                                <button class="btn-gallery-import" id="btn-gallery-${p.id}" onclick="triggerGalleryFile(${p.id})">Upload & Lock Picture</button>
+                            </div>
+
+                            <!-- 2. SEPARATE DRAWING CANVAS -->
                             <div id="custom-container-${p.id}" style="display: none;">
                                 ${renderCanvasControls(p.id, 220, 110)}
                             </div>
                         </div>
                     `;
                 } else if (p.isCustomDdakji) {
-                    themeControls = `
+                    customControls = `
                         <div class="theme-select-box">
-                            <label>Square Ddakji Artwork:</label>
-                            ${renderCanvasControls(p.id, 160, 160)}
+                            <!-- 1. SEPARATE GALLERY PICTURE UPLOAD FOR DDAKJI -->
+                            <div class="gallery-upload-box">
+                                <label style="font-size:11px; font-weight:bold; color:#2874f0; display:block; margin-bottom:4px;">📷 Import Picture from Gallery:</label>
+                                <input type="file" id="file-${p.id}" accept="image/*" onchange="importGalleryPicture(${p.id}, event)" style="display:none;">
+                                <button class="btn-gallery-import" id="btn-gallery-${p.id}" onclick="triggerGalleryFile(${p.id})">Upload & Lock Ddakji Picture</button>
+                            </div>
+
+                            <!-- 2. SEPARATE SQUARE DRAWING CANVAS FOR DDAKJI -->
+                            <div class="canvas-container" style="margin-top:8px;">
+                                <label style="font-size:11px; font-weight:bold; color:#ff9f00; display:block; margin-bottom:4px;">🎨 Draw Square Ddakji Design:</label>
+                                ${renderCanvasControls(p.id, 160, 160)}
+                            </div>
                         </div>
                     `;
                 }
@@ -363,7 +406,7 @@ HTML_CONTENT = """
                             </div>
                             <h4>${p.name}</h4>
                             <div class="price">₹${p.price}</div>
-                            ${themeControls}
+                            ${customControls}
                         </div>
                         <div class="btn-group">
                             <button class="btn-add" onclick="addToCart(${p.id})">Add to Cart</button>
@@ -381,18 +424,15 @@ HTML_CONTENT = """
         function renderCanvasControls(id, width, height) {
             return `
                 <div class="canvas-container">
-                    <label style="font-size:10px; font-weight:bold; color:#666;">Draw or Upload Artwork:</label><br>
                     <canvas id="canvas-${id}" width="${width}" height="${height}"></canvas>
                     
                     <div class="color-palette">
-                        <span style="font-size:10px; font-weight:bold;">Color:</span>
+                        <span style="font-size:10px; font-weight:bold;">Pen Color:</span>
                         ${availableColors.map((c, i) => `<div class="color-swatch ${i===0?'active':''}" style="background:${c};" onclick="setPenColor(${id}, '${c}', this)"></div>`).join('')}
                     </div>
 
-                    <input type="file" id="file-${id}" accept="image/*" onchange="importImageToCanvas(${id}, event)" style="font-size:10px; margin-top:4px; width:100%;">
-                    
-                    <button class="btn-tool btn-clear" id="btn-clear-${id}" onclick="clearCanvas(${id})">Clear Drawing</button>
-                    <button class="btn-tool btn-lock" id="btn-lock-${id}" onclick="lockCanvas(${id})">🔒 Lock Picture Permanent</button>
+                    <button class="btn-tool btn-clear" id="btn-clear-${id}" onclick="clearCanvas(${id})">Clear Canvas</button>
+                    <button class="btn-tool btn-lock" id="btn-lock-${id}" onclick="lockCanvasDrawing(${id})">🔒 Lock Drawing Permanent</button>
                 </div>
             `;
         }
@@ -405,13 +445,33 @@ HTML_CONTENT = """
             renderProducts(filtered);
         }
 
+        function triggerGalleryFile(id) {
+            const fileInput = document.getElementById(`file-${id}`);
+            if (fileInput) fileInput.click();
+        }
+
+        function importGalleryPicture(id, event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const imgData = e.target.result;
+                // Save gallery upload to storage
+                localStorage.setItem(`craftsmith_gallery_pic_${id}`, imgData);
+                applyLockedPictureUI(id, imgData, "Gallery Picture Locked");
+                alert('Gallery picture uploaded and locked permanently for this order!');
+            };
+            reader.readAsDataURL(file);
+        }
+
         function initCanvas(id, width = 220, height = 110) {
             const canvas = document.getElementById(`canvas-${id}`);
             if (!canvas || canvasStates[id]) return;
             const ctx = canvas.getContext('2d');
             let drawing = false;
 
-            canvasStates[id] = { canvas, ctx, color: availableColors[0], locked: false, loadedSrc: null, w: width, h: height };
+            canvasStates[id] = { canvas, ctx, color: availableColors[0], locked: false, w: width, h: height };
 
             function getPos(e) {
                 const rect = canvas.getBoundingClientRect();
@@ -464,74 +524,59 @@ HTML_CONTENT = """
             }
         }
 
-        function importImageToCanvas(id, event) {
-            if (canvasStates[id] && canvasStates[id].locked) return alert('Locked permanent!');
-            const file = event.target.files[0];
-            if (!file) return;
-
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                const imgData = e.target.result;
-                const img = new Image();
-                img.onload = function() {
-                    const { canvas, ctx, w, h } = canvasStates[id];
-                    ctx.clearRect(0, 0, w, h);
-                    ctx.drawImage(img, 0, 0, w, h);
-                    canvasStates[id].loadedSrc = imgData;
-                };
-                img.src = imgData;
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function lockCanvas(id) {
+        function lockCanvasDrawing(id) {
             if (!canvasStates[id]) return;
             const state = canvasStates[id];
             state.locked = true;
 
             const finalImageSrc = state.canvas.toDataURL();
-            localStorage.setItem(`craftsmith_public_locked_pic_${id}`, finalImageSrc);
-            applyPublicLockUI(id, finalImageSrc);
-            alert('Picture locked permanent and saved!');
+            localStorage.setItem(`craftsmith_drawing_pic_${id}`, finalImageSrc);
+            applyLockedPictureUI(id, finalImageSrc, "Drawing Canvas Locked");
+            alert('Drawing locked permanent and saved for order!');
         }
 
         function clearCanvas(id) {
             if (canvasStates[id] && !canvasStates[id].locked) {
                 const { ctx, w, h } = canvasStates[id];
                 ctx.clearRect(0, 0, w, h);
-                canvasStates[id].loadedSrc = null;
-                const fileInput = document.getElementById(`file-${id}`);
-                if (fileInput) fileInput.value = '';
             }
         }
 
-        function applyPublicLockUI(id, imgSrc) {
+        function applyLockedPictureUI(id, imgSrc, statusText) {
             const mainCardImg = document.getElementById(`card-main-img-${id}`);
             const lockBtn = document.getElementById(`btn-lock-${id}`);
             const clearBtn = document.getElementById(`btn-clear-${id}`);
-            const fileInput = document.getElementById(`file-${id}`);
+            const galleryBtn = document.getElementById(`btn-gallery-${id}`);
 
             if (mainCardImg) mainCardImg.src = imgSrc;
 
             if (lockBtn) {
                 lockBtn.disabled = true;
-                lockBtn.innerText = "🔒 Locked Permanent";
+                lockBtn.innerText = `🔒 ${statusText}`;
             }
             if (clearBtn) clearBtn.disabled = true;
-            if (fileInput) fileInput.disabled = true;
+            if (galleryBtn) {
+                galleryBtn.disabled = true;
+                galleryBtn.innerText = `🔒 ${statusText}`;
+            }
         }
 
         function loadSavedPicture(id) {
-            const savedData = localStorage.getItem(`craftsmith_public_locked_pic_${id}`);
-            if (savedData && canvasStates[id]) {
-                canvasStates[id].locked = true;
-                const img = new Image();
-                img.onload = function() {
-                    const { ctx, w, h } = canvasStates[id];
-                    ctx.drawImage(img, 0, 0, w, h);
-                };
-                img.src = savedData;
-                applyPublicLockUI(id, savedData);
+            const galleryData = localStorage.getItem(`craftsmith_gallery_pic_${id}`);
+            const drawingData = localStorage.getItem(`craftsmith_drawing_pic_${id}`);
+            const savedData = galleryData || drawingData;
+
+            if (savedData) {
+                if (canvasStates[id]) {
+                    canvasStates[id].locked = true;
+                    const img = new Image();
+                    img.onload = function() {
+                        const { ctx, w, h } = canvasStates[id];
+                        ctx.drawImage(img, 0, 0, w, h);
+                    };
+                    img.src = savedData;
+                }
+                applyLockedPictureUI(id, savedData, galleryData ? "Gallery Picture Locked" : "Drawing Canvas Locked");
             }
         }
 
@@ -548,11 +593,11 @@ HTML_CONTENT = """
             if (carBox) carBox.style.display = themeVal.includes("Cars") ? "block" : "none";
             if (bikeBox) bikeBox.style.display = themeVal.includes("Bikes") ? "block" : "none";
 
-            const isCustom = themeVal.includes("Custom");
+            const isCanvas = themeVal.includes("Canvas");
             const customBox = document.getElementById(`custom-container-${productId}`);
             if (customBox) {
-                customBox.style.display = isCustom ? "block" : "none";
-                if (isCustom) initCanvas(productId, 220, 110);
+                customBox.style.display = isCanvas ? "block" : "none";
+                if (isCanvas) initCanvas(productId, 220, 110);
             }
         }
 
@@ -577,10 +622,15 @@ HTML_CONTENT = """
                 details += `)`;
             }
             
-            const isPictureLocked = localStorage.getItem(`craftsmith_public_locked_pic_${productId}`);
-            if (isPictureLocked) {
-                details += ` [Custom Locked Artwork Attached]`;
+            const galleryPic = localStorage.getItem(`craftsmith_gallery_pic_${productId}`);
+            const drawingPic = localStorage.getItem(`craftsmith_drawing_pic_${productId}`);
+
+            if (galleryPic) {
+                details += ` [Customer Uploaded Gallery Picture Attached]`;
+            } else if (drawingPic) {
+                details += ` [Customer Custom Drawing Canvas Attached]`;
             }
+
             return { product, details };
         }
 
